@@ -38,4 +38,7 @@ writable/debugbar/*
 writable/attachments/*
 writable/sent_emails/*
 
+# Markdown files
+*.md
+*.MD
 
