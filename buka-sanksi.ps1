@@ -1,31 +1,31 @@
 $ErrorActionPreference = 'Stop'
 
 $ProjectRoot = $PSScriptRoot
-$HostName = '127.0.0.1'
 $Port = 8080
 $AppUrl = "http://localhost:$Port/"
 $ProfileDir = Join-Path $env:LOCALAPPDATA 'sanksi-v2-browser'
 
 function Test-PortOpen {
     param(
-        [string]$TargetHost,
         [int]$TargetPort
     )
-    $client = New-Object System.Net.Sockets.TcpClient
-    try {
-        $async = $client.BeginConnect($TargetHost, $TargetPort, $null, $null)
-        if ($async.AsyncWaitHandle.WaitOne(150, $false)) {
-            $client.EndConnect($async)
-            return $true
+    foreach ($target in @('127.0.0.1', '::1')) {
+        $ip = [System.Net.IPAddress]::Parse($target)
+        $client = New-Object System.Net.Sockets.TcpClient($ip.AddressFamily)
+        try {
+            $async = $client.BeginConnect($ip, $TargetPort, $null, $null)
+            if ($async.AsyncWaitHandle.WaitOne(150, $false)) {
+                $client.EndConnect($async)
+                return $true
+            }
         }
-        return $false
+        catch {
+        }
+        finally {
+            $client.Dispose()
+        }
     }
-    catch {
-        return $false
-    }
-    finally {
-        $client.Dispose()
-    }
+    return $false
 }
 
 function Find-PhpExecutable {
@@ -67,7 +67,7 @@ $serverProcess = $null
 $startedByScript = $false
 
 try {
-    if (-not (Test-PortOpen -TargetHost $HostName -TargetPort $Port)) {
+    if (-not (Test-PortOpen -TargetPort $Port)) {
         $phpExe = Find-PhpExecutable
         if (-not $phpExe) {
             Show-ErrorPopup 'PHP tidak ditemukan di sistem. Pastikan PHP sudah terpasang dan ada di PATH.'
@@ -87,7 +87,7 @@ try {
                 Show-ErrorPopup "Server PHP berhenti sebelum siap (exit code: $($serverProcess.ExitCode))."
                 exit 1
             }
-            if (Test-PortOpen -TargetHost $HostName -TargetPort $Port) {
+            if (Test-PortOpen -TargetPort $Port) {
                 $ready = $true
                 break
             }
